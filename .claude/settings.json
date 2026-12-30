@@ -1,0 +1,76 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/services/**/Dockerfile*)",
+      "Edit(/services/**/.dockerignore)",
+      "Edit(/web/Dockerfile*)",
+      "Edit(/web/.dockerignore)",
+      "Edit(/web/nginx.conf)",
+      "Edit(/tests/**/Dockerfile*)",
+      "Edit(/tests/**/.dockerignore)",
+      "Edit(/compose*.yaml)",
+      "Edit(/compose*.yml)",
+      "Edit(/docker-compose*.yaml)",
+      "Edit(/docker-compose*.yml)",
+      "Edit(/.env.example)",
+      "Edit(/Makefile)",
+      "Edit(/lefthook.yml)",
+      "Edit(/.gitleaks.toml)",
+      "Edit(/.github/**)",
+      "Edit(/deploy/**)",
+      "Read(/.env)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push origin main*)",
+      "Bash(git commit --no-verify*)",
+      "Bash(gh workflow run*)"
+    ],
+    "allow": [
+      "Bash(npm *)",
+      "Bash(npx *)",
+      "Bash(node *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git switch *)",
+      "Bash(git branch*)",
+      "Bash(git fetch*)",
+      "Bash(git pull*)",
+      "Bash(git push -u origin task/*)",
+      "Bash(git push origin task/*)",
+      "Bash(gh issue *)",
+      "Bash(gh pr *)",
+      "Bash(gh label *)",
+      "Bash(gh repo view*)",
+      "Bash(gh auth status*)",
+      "Bash(docker run *)",
+      "Bash(docker ps*)",
+      "Bash(docker logs *)",
+      "Bash(docker stop *)",
+      "Bash(docker rm *)",
+      "Bash(docker build *)",
+      "Bash(docker image *)",
+      "Bash(docker network *)",
+      "Bash(docker compose *)",
+      "Bash(make *)",
+      "Bash(curl *)",
+      "Bash(hadolint *)",
+      "Bash(actionlint*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/devops-sperre.py"
+          }
+        ]
+      }
+    ]
+  }
+}
