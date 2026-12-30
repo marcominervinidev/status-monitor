@@ -5,6 +5,7 @@ import { checkDatabase, createPool, waitForDatabase } from './database.js';
 import { describeError } from './errors.js';
 import { createQueue } from './queue.js';
 import { createRedis } from './redis.js';
+import { repeatCleanup, runCleanup } from './retention.js';
 import { buildServer } from './server.js';
 import { runService } from './service.js';
 import { createStore } from './store.js';
@@ -32,8 +33,17 @@ await runService('scheduler', loadConfig, async (config, log) => {
   const store = createStore(pool);
   const queue = createQueue(redis);
 
-  async function scheduleChecks(): Promise<void> {
+  async function work(): Promise<void> {
     if (!(await waitForDatabase(pool, log, stopping.signal))) return;
+    // Side by side, so that a long cleanup never holds up a check that is due.
+    await Promise.all([scheduleChecks(), deleteOldResults()]);
+  }
+
+  function pause(ms: number): Promise<void> {
+    return sleep(ms, undefined, { signal: stopping.signal }).catch(() => {});
+  }
+
+  async function scheduleChecks(): Promise<void> {
     log.info('scheduling checks');
     while (!stopping.signal.aborted) {
       try {
@@ -42,16 +52,27 @@ await runService('scheduler', loadConfig, async (config, log) => {
       } catch (error) {
         log.error({ reason: describeError(error) }, 'scheduling failed, trying again');
       }
-      await sleep(TICK_EVERY_MS, undefined, { signal: stopping.signal }).catch(() => {});
+      await pause(TICK_EVERY_MS);
     }
   }
 
+  function deleteOldResults(): Promise<void> {
+    const { retentionDays } = config;
+    const { signal } = stopping;
+    return repeatCleanup({
+      cleanup: () => runCleanup({ now: new Date(), retentionDays, signal, store, log }),
+      pause,
+      signal,
+      log,
+    });
+  }
+
   await app.listen({ port: config.port, host: '0.0.0.0' });
-  const scheduling = scheduleChecks();
+  const working = work();
 
   return async () => {
     stopping.abort();
-    await scheduling;
+    await working;
     await app.close();
     redis.disconnect();
     await pool.end();
