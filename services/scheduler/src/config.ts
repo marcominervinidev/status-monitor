@@ -7,6 +7,7 @@ export interface Config {
   port: number;
   databaseUrl: string;
   redisUrl: string;
+  retentionDays: number;
   logLevel: string;
   appVersion: string;
 }
@@ -21,6 +22,9 @@ export function loadConfig(env: Env): Config {
     port: positiveInteger(env, 'PORT', 65_535),
     databaseUrl: url('DATABASE_URL', present('DATABASE_URL', secret(env, 'DATABASE_URL'))),
     redisUrl: url('REDIS_URL', present('REDIS_URL', env['REDIS_URL']), ['redis:', 'rediss:']),
+    retentionDays: env['RESULT_RETENTION_DAYS']
+      ? positiveInteger(env, 'RESULT_RETENTION_DAYS', 3_650)
+      : 30,
     logLevel: logLevel(env),
     appVersion: env['APP_VERSION'] || 'dev',
   };
