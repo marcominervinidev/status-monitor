@@ -1,6 +1,6 @@
 import type { ApiClient, Monitor } from './api-client';
 import { ErrorMessage, Loading, ScrollArea, Time } from './common';
-import { links } from './routes';
+import { Link, links } from './routes';
 import { useData } from './use-data';
 
 const STATES: Record<Monitor['state'], string> = {
@@ -41,7 +41,7 @@ function MonitorTable({ monitors }: { monitors: Monitor[] }) {
                 <span className={`state ${monitor.state}`}>{STATES[monitor.state]}</span>
               </td>
               <td>
-                <a href={links.history(monitor.id)}>{monitor.name}</a>
+                <Link href={links.history(monitor.id)}>{monitor.name}</Link>
               </td>
               <td className="address">{monitor.url}</td>
               <td>{monitor.active ? `every ${monitor.intervalSeconds} s` : 'inactive'}</td>

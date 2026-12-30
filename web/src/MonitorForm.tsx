@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import type { ApiClient, MonitorInput } from './api-client';
 import { ErrorMessage, Loading } from './common';
-import { links } from './routes';
+import { links, navigate } from './routes';
 import { messageOf, useData } from './use-data';
 
 const NEW_MONITOR: MonitorInput = {
@@ -74,7 +74,7 @@ function MonitorForm({ heading, initial, save }: MonitorFormProps) {
         timeoutSeconds: Number(timeout),
         active,
       });
-      window.location.hash = links.overview;
+      navigate(links.overview);
     } catch (failure) {
       setError(messageOf(failure));
       setSaving(false);

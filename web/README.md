@@ -22,10 +22,16 @@ add and change monitors. It is built into static files; there is no process of i
 | Request | Rule |
 |---|---|
 | `/api/...` | Forward to `api` **without the prefix**: `/api/monitors` becomes `/monitors`. Keep method, body, query and status |
-| everything else | Deliver the file from `dist/`, with `index.html` for `/` |
+| a file that exists in `dist/` | Deliver it, with `index.html` for `/` |
+| any other path, such as `/incidents` or `/monitors/<id>/edit` | Deliver `index.html` with status 200, without a redirect |
 
-- No fallback to `index.html` is needed. Pages are kept in the fragment of the address
-  (`/#/incidents`), which the browser never sends.
+- The fallback to `index.html` is needed because pages have paths of their own, but no
+  files. The application reads the path and shows the page. Without the fallback, reloading
+  a page or opening a link to it ends in 404. For an unknown path the application itself
+  shows "Page not found".
+- Leave `/assets/` out of the fallback: a missing file there should be a 404, not a page.
+- The files refer to each other from the root (`/assets/...`), so `dist/` has to be served at
+  `/`, not below another path.
 - Files under `dist/assets/` have a hash in their name and may be cached forever.
   `index.html` must not be cached without asking the server again.
 - Forward only `/api/`. The probes of `api` would then also be reachable from outside, as

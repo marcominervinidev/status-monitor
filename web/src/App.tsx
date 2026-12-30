@@ -3,7 +3,7 @@ import { HistoryPage } from './HistoryPage';
 import { IncidentsPage } from './IncidentsPage';
 import { AddMonitorPage, EditMonitorPage } from './MonitorForm';
 import { OverviewPage } from './OverviewPage';
-import { links, useRoute, type Route } from './routes';
+import { Link, links, useRoute, type Route } from './routes';
 
 export function App({ api }: { api: ApiClient }) {
   const route = useRoute();
@@ -26,9 +26,9 @@ export function App({ api }: { api: ApiClient }) {
 
 function NavLink({ href, current, text }: { href: string; current: boolean; text: string }) {
   return (
-    <a href={href} aria-current={current ? 'page' : undefined}>
+    <Link href={href} aria-current={current ? 'page' : undefined}>
       {text}
-    </a>
+    </Link>
   );
 }
 
@@ -45,5 +45,18 @@ function Page({ api, route }: { api: ApiClient; route: Route }) {
       return <HistoryPage key={route.id} api={api} id={route.id} />;
     case 'edit':
       return <EditMonitorPage key={route.id} api={api} id={route.id} />;
+    case 'not-found':
+      return <NotFoundPage />;
   }
+}
+
+function NotFoundPage() {
+  return (
+    <>
+      <h1>Page not found</h1>
+      <p>
+        <Link href={links.overview}>Back to the overview</Link>
+      </p>
+    </>
+  );
 }

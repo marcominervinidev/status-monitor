@@ -1,6 +1,6 @@
 import type { ApiClient, Incident } from './api-client';
 import { ErrorMessage, Loading, ScrollArea, Time } from './common';
-import { links } from './routes';
+import { Link, links } from './routes';
 import { useData } from './use-data';
 
 export function IncidentsPage({ api }: { api: ApiClient }) {
@@ -30,7 +30,7 @@ function IncidentTable({ incidents }: { incidents: Incident[] }) {
           {incidents.map((incident) => (
             <tr key={incident.id}>
               <td>
-                <a href={links.history(incident.monitorId)}>{incident.monitorName}</a>
+                <Link href={links.history(incident.monitorId)}>{incident.monitorName}</Link>
               </td>
               <td>
                 <Time value={incident.startedAt} />

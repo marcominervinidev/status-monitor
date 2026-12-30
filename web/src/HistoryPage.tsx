@@ -1,6 +1,6 @@
 import type { ApiClient, CheckResult, Monitor } from './api-client';
 import { ErrorMessage, Loading, ScrollArea, Time } from './common';
-import { links } from './routes';
+import { Link, links } from './routes';
 import { useData } from './use-data';
 
 export function HistoryPage({ api, id }: { api: ApiClient; id: string }) {
@@ -24,7 +24,7 @@ function History({ monitor, results }: { monitor: Monitor; results: CheckResult[
       <h1>{monitor.name}</h1>
       <p className="address">{monitor.url}</p>
       <p>
-        <a href={links.edit(monitor.id)}>Edit</a>
+        <Link href={links.edit(monitor.id)}>Edit</Link>
       </p>
       {results.length === 0 ? (
         <p className="hint">No checks yet</p>
