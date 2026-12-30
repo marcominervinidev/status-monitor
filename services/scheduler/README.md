@@ -54,8 +54,10 @@ with code 1.
   and cannot be undone.**
 - Always kept: the latest result of every monitor, also of inactive ones, and all incidents.
 - The cleanup deletes portions of up to 1,000 results beside the scheduling, so checks stay on
-  time. A run that deletes something logs one line with the number, `deleted`, also when it
-  is interrupted. After a failure it logs an error and tries again an hour later.
+  time as long as the database has capacity to spare. If it is overloaded, a large cleanup,
+  such as the first one on a big database, can delay checks. A run that deletes something
+  logs one line with the number, `deleted`, also when it is interrupted. After a failure it
+  logs an error and tries again an hour later.
 
 ## Development
 
