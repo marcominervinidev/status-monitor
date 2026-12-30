@@ -70,8 +70,11 @@ async function fetchStatus(
  * Connects to one of the given addresses only: resolving the name again could
  * give another, unchecked address. The host name stays in the request, so TLS
  * still uses it for SNI and for verifying the certificate.
+ *
+ * The signal ends the wait itself instead of relying on an event of the
+ * connection, and the connection never outlives this function.
  */
-function requestStatus(url: URL, addresses: string[], signal: AbortSignal): Promise<number> {
+async function requestStatus(url: URL, addresses: string[], signal: AbortSignal): Promise<number> {
   const candidates = addresses.map((address) => ({ address, family: isIP(address) }));
   const lookup: LookupFunction = (_host, { all }, callback) => {
     const [first] = candidates;
@@ -84,25 +87,36 @@ function requestStatus(url: URL, addresses: string[], signal: AbortSignal): Prom
     agent: false,
     headers: { 'user-agent': 'status-monitor' },
     lookup,
-    signal,
   };
-  const request = url.protocol === 'https:' ? httpsRequest : httpRequest;
+  const request = url.protocol === 'https:' ? httpsRequest(options) : httpRequest(options);
 
-  return new Promise((resolve, reject) => {
-    request(options, (response) => {
-      // The status is all that counts: neither read the body nor follow a redirect.
+  // The status is all that counts: neither read the body nor follow a redirect.
+  const status = new Promise<number>((resolve, reject) => {
+    request.on('error', reject);
+    request.on('response', (response) => {
+      // Closing the connection below cuts the body off, which is no failure.
       response.on('error', () => {});
-      response.destroy();
       resolve(response.statusCode ?? 0);
-    })
-      .on('error', reject)
-      .end();
+    });
+    // Node.js reports 101 here and hands over the connection.
+    request.on('upgrade', (response, socket) => {
+      socket.destroy();
+      resolve(response.statusCode ?? 0);
+    });
   });
+  try {
+    request.end();
+    return await abortable(status, signal);
+  } finally {
+    request.destroy();
+  }
 }
 
+/** Settles like the work, but rejects as soon as the signal aborts. */
 function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     const abort = (): void => reject(signal.reason);
+    if (signal.aborted) abort();
     signal.addEventListener('abort', abort, { once: true });
     work.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
   });

@@ -52,7 +52,11 @@ with code 1.
 - Without `ALLOW_PRIVATE_TARGETS=true`, a target is refused if any of its addresses is
   private, local or otherwise not public. The check connects only to the addresses it
   verified; TLS still uses the host name for SNI and for the certificate.
-- Redirects are not followed; the status of the first answer counts.
+- "Not public" follows the IANA registries of special-purpose addresses, including IPv4
+  addresses inside IPv6 ones. NAT64 is recognised by its standard prefix `64:ff9b::/96`; a
+  network with a NAT64 prefix of its own has to block private targets itself.
+- Redirects are not followed; the status of the first answer counts, also a 101.
+- The time limit covers the whole check, whatever the target does with the connection.
 - Certificates are verified against the root certificates that come with Node.js. More can be
   added with the Node.js variable `NODE_EXTRA_CA_CERTS`.
 
