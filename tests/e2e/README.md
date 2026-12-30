@@ -12,7 +12,7 @@ its end. In addition axe checks every page against WCAG 2.2 level A and AA.
 | Start | `npm test`. More arguments go to Cucumber: `npm test -- --tags @ac-1`, `npm test -- --parallel 1` |
 | Environment | see below |
 | Depends on | `web` with its `/api`, `api`, `scheduler` and `checker`, all ready, and one instance of [`dummy-target`](../fixtures/dummy-target/README.md). `checker` needs `ALLOW_PRIVATE_TARGETS=true` |
-| Network | Calls `web` and `dummy-target`, never the internet. A request of the page to any other host is blocked and fails the scenario |
+| Network | Calls `web` and `dummy-target`, never the internet. A request that the page itself sends to another host is blocked and fails the scenario. Not noticed are redirects to another host and WebSockets; only the network the tests run in can rule those out |
 | Exit code | 0 if at least one scenario ran and all passed, otherwise not 0. A missing variable is named and ends the run |
 | Reports | In `REPORT_DIR`: `e2e.xml` (JUnit) and `e2e.html`; for every failed scenario also `screenshots/<scenario>.png` and `traces/<scenario>.zip`. The folders are created if they are missing |
 
