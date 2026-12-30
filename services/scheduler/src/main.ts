@@ -1,0 +1,59 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+import { collectDefaultMetrics, Registry } from 'prom-client';
+import { loadConfig } from './config.js';
+import { checkDatabase, createPool, waitForDatabase } from './database.js';
+import { describeError } from './errors.js';
+import { createQueue } from './queue.js';
+import { createRedis } from './redis.js';
+import { buildServer } from './server.js';
+import { runService } from './service.js';
+import { createStore } from './store.js';
+import { runTick } from './tick.js';
+
+const TICK_EVERY_MS = 1_000;
+
+await runService('scheduler', loadConfig, async (config, log) => {
+  const registry = new Registry();
+  collectDefaultMetrics({ register: registry });
+  const pool = createPool(config.databaseUrl, log);
+  const redis = createRedis(config.redisUrl, log);
+  const app = buildServer({
+    version: config.appVersion,
+    checks: {
+      postgres: () => checkDatabase(pool),
+      redis: async () => {
+        await redis.ping();
+      },
+    },
+    metrics: () => registry.metrics(),
+    logger: log,
+  });
+  const stopping = new AbortController();
+  const store = createStore(pool);
+  const queue = createQueue(redis);
+
+  async function scheduleChecks(): Promise<void> {
+    if (!(await waitForDatabase(pool, log, stopping.signal))) return;
+    log.info('scheduling checks');
+    while (!stopping.signal.aborted) {
+      try {
+        const jobs = await runTick({ now: new Date(), store, queue });
+        if (jobs > 0) log.info({ jobs }, 'checks scheduled');
+      } catch (error) {
+        log.error({ reason: describeError(error) }, 'scheduling failed, trying again');
+      }
+      await sleep(TICK_EVERY_MS, undefined, { signal: stopping.signal }).catch(() => {});
+    }
+  }
+
+  await app.listen({ port: config.port, host: '0.0.0.0' });
+  const scheduling = scheduleChecks();
+
+  return async () => {
+    stopping.abort();
+    await scheduling;
+    await app.close();
+    redis.disconnect();
+    await pool.end();
+  };
+});
