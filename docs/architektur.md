@@ -13,7 +13,7 @@ Ausfälle und meldet sie. Er bleibt fachlich klein: Der Wert des Projekts liegt 
 | `checker` | holt Aufträge ab, ruft die Adresse auf, speichert das Ergebnis, meldet Zustandswechsel | 3003 | beliebig, der Arbeiter der Anwendung |
 | `notifier` | nimmt Zustandswechsel entgegen und schickt eine Meldung an einen Webhook | 3004 | beliebig |
 | PostgreSQL | Ziele, Ergebnisse, Ausfälle, Meldungen | 5432 | — |
-| Redis | Warteschlange für Prüfaufträge, Kanal für Zustandswechsel | 6379 | — |
+| Redis | Warteschlange für Prüfaufträge, Warteschlange für Zustandswechsel | 6379 | — |
 
 ```mermaid
 flowchart LR
@@ -101,13 +101,13 @@ nicht vorgebaut.
 | Festlegung | Inhalt | Gebraucht in |
 |---|---|---|
 | Health | `GET /healthz` antwortet 200, sobald der Prozess läuft | Healthchecks, Liveness-Probe |
-| Ready | `GET /readyz` antwortet 200 nur, wenn Datenbank und Redis erreichbar sind, sonst 503 | Startreihenfolge, Readiness-Probe |
+| Ready | `GET /readyz` antwortet 200 nur, wenn alles erreichbar ist, was der Dienst benutzt (`api`: PostgreSQL; die anderen: PostgreSQL und Redis), sonst 503 | Startreihenfolge, Readiness-Probe |
 | Metriken | `GET /metrics` im Prometheus-Format; `checker` zählt Prüfungen nach Ergebnis und misst ihre Dauer | Stufe 4 |
 | Version | `GET /version` gibt den Wert von `APP_VERSION` zurück | Releases, Rollouts |
 | Logs | eine Zeile JSON je Ereignis auf die Standardausgabe, keine Logdateien | Stufe 4 |
 | Konfiguration | nur über Umgebungsvariablen, beim Start geprüft; fehlt eine Pflichtangabe, beendet sich der Dienst mit klarer Meldung | Compose, ConfigMaps |
 | Geheimnisse | jede geheime Variable lässt sich wahlweise als Datei übergeben: statt `NAME` die Variable `NAME_FILE` mit dem Pfad | Docker Secrets, Kubernetes Secrets |
-| Beenden | bei SIGTERM die laufende Arbeit abschließen, Verbindungen schließen, mit Code 0 enden; ein laufender Prüfauftrag geht nicht verloren | `docker stop`, Rolling Updates |
+| Beenden | bei SIGTERM die laufende Arbeit abschließen, Verbindungen schließen, mit Code 0 enden; ein laufender Prüfauftrag geht nicht verloren: Dauert er länger als 8 Sekunden, bleibt er in der Warteschlange und eine andere Instanz übernimmt ihn | `docker stop`, Rolling Updates |
 | Zustand | kein Zustand im Dateisystem eines Dienstes | Skalierung |
 | Schema | `api` legt das Datenbankschema beim Start an und bringt es auf Stand; die anderen warten darauf | einfache Starts |
 
