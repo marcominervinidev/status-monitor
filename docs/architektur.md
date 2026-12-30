@@ -81,7 +81,8 @@ Ein **Ziel** (monitor) hat Name, Adresse, Abstand in Sekunden, erwarteten Status
 Zeitlimit und einen Schalter aktiv/inaktiv. Ein **Ergebnis** (check result) hat Zeitpunkt,
 Erfolg, Statuscode, Dauer und gegebenenfalls den Fehler. Ein **Ausfall** (incident) beginnt
 mit dem ersten fehlgeschlagenen Ergebnis nach einem erfolgreichen und endet mit dem nächsten
-erfolgreichen.
+erfolgreichen. Wird ein Ziel während eines Ausfalls deaktiviert, bleibt der Ausfall offen,
+weil niemand mehr prüft, ob das Ziel wieder erreichbar ist.
 
 | Dienst | Aufrufe |
 |---|---|
