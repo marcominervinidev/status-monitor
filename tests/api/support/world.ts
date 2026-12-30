@@ -60,14 +60,23 @@ export class ApiWorld extends World {
     assert.equal(status, 200, `PUT /monitors: ${JSON.stringify(body)}`);
   }
 
+  /** Tries everything, whatever fails on the way, and then reports every failure. */
   async cleanUp(): Promise<void> {
-    for (const { id } of this.monitors) {
-      const { status } = await request('DELETE', `/monitors/${id}`);
-      // 404: the scenario has deleted it.
-      assert.ok(status === 204 || status === 404, `DELETE /monitors/${id}: ${status}`);
-    }
-    for (const target of this.targets) await target.remove();
+    const outcomes = await Promise.allSettled([
+      ...this.monitors.map(({ id }) => removeMonitor(id)),
+      ...this.targets.map((target) => target.remove()),
+    ]);
+    const reasons = outcomes
+      .filter((outcome) => outcome.status === 'rejected')
+      .map(({ reason }) => (reason instanceof Error ? reason.message : String(reason)));
+    if (reasons.length > 0) throw new Error(`Cleaning up failed:\n${reasons.join('\n')}`);
   }
+}
+
+async function removeMonitor(id: string): Promise<void> {
+  const { status } = await request('DELETE', `/monitors/${id}`);
+  // 404: the scenario has deleted it.
+  assert.ok(status === 204 || status === 404, `DELETE /monitors/${id}: ${status}`);
 }
 
 function first<T>(list: T[], what: string): T {
