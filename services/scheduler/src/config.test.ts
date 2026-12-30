@@ -12,7 +12,7 @@ const complete = {
   REDIS_URL: 'redis://localhost:6379',
 };
 const required = ['PORT', 'DATABASE_URL', 'REDIS_URL'];
-const numeric = ['PORT'];
+const numeric = ['PORT', 'RESULT_RETENTION_DAYS'];
 const secrets = [
   ['DATABASE_URL', 'databaseUrl'],
 ] as const;
@@ -110,5 +110,23 @@ describe('loadConfig', () => {
       expect(message).toContain(`${name}_FILE`);
       expect(message).not.toContain('s3cret');
     });
+  });
+
+  it.each([
+    [undefined, 30],
+    ['', 30],
+    ['1', 1],
+    ['7', 7],
+    ['3650', 3650],
+  ])('RESULT_RETENTION_DAYS=%s keeps results for %i days', (value, expected) => {
+    expect(loadConfig({ ...complete, RESULT_RETENTION_DAYS: value })).toMatchObject({
+      retentionDays: expected,
+    });
+  });
+
+  it('rejects a RESULT_RETENTION_DAYS beyond 3650', () => {
+    expect(failure({ ...complete, RESULT_RETENTION_DAYS: '3651' })).toContain(
+      'RESULT_RETENTION_DAYS',
+    );
   });
 });
