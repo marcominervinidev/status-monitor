@@ -1,12 +1,13 @@
 # Tickets Stufe 1 — Vom Code zum Container
 
-Dreizehn Tickets. Ziel der Stufe: Ein Befehl startet die ganze Anwendung, jede Änderung
+Vierzehn Tickets. Ziel der Stufe: Ein Befehl startet die ganze Anwendung, jede Änderung
 läuft durch eine Pipeline, und fertige Images liegen mit Versionsnummer in einer Registry.
 
 Tickets mit `team` erledigen Testdesigner, Entwickler und Prüfer im Hintergrund, ohne auf
 Marco zu warten. Tickets mit `devops` erledigt Marco, je Ticket ein Arbeitsblock von 2,5 bis
 3 Stunden mit Lerneinheit vorweg; bei drei Stunden pro Woche ist das ein Ticket pro Woche.
-Die Zeile „Hängt ab von" legt die Reihenfolge fest.
+Die Zeile „Hängt ab von" legt die Reihenfolge fest. Ticket 16 kam später dazu; seine Nummer
+folgt der des Issues bei GitHub.
 
 Ticket 7 ist der erste Kandidat zum Verschieben, wenn die Zeit vor der CKA-Prüfung knapp
 wird.
@@ -381,3 +382,36 @@ Rechte von Tokens in Workflows, automatische Aktualisierung von Abhängigkeiten.
 
 **Lernthemen:** keine neue Lerneinheit. Der Trainer stellt stattdessen zehn
 Wiederholungsfragen quer durch die Stufe.
+
+## Ticket 16: Alte Prüfergebnisse löschen
+
+**Label:** team
+
+**Hängt ab von:** Ticket 1 (Anwendung im Grundgerüst)
+
+**Ziel:** Prüfergebnisse werden nach einer einstellbaren Frist gelöscht, damit die Datenbank
+nicht dauerhaft wächst. Ein Ziel mit einem Abstand von 60 Sekunden erzeugt 1.440 Ergebnisse
+am Tag, also gut 500.000 im Jahr.
+
+**Aufgaben**
+- der `scheduler` löscht beim Start und danach stündlich Ergebnisse, die älter als die
+  Frist sind; er läuft ohnehin nur in einer Instanz
+- neue Variable `RESULT_RETENTION_DAYS`, optional, 1 bis 3650, Standard 30 Tage
+- Variable in der README des `scheduler` und in `docs/architektur.md` nachtragen, dieses
+  Ticket in `tickets/stufe-1.md` aufnehmen
+
+**Abnahmekriterien**
+1. Ergebnisse, die älter als die Frist sind, verschwinden ohne Eingriff; jüngere bleiben.
+2. Ohne Angabe gilt eine Frist von 30 Tagen. Bei einem ungültigen Wert endet der Dienst beim
+   Start mit einer Meldung, die die Variable nennt.
+3. Das zuletzt gespeicherte Ergebnis jedes Ziels (höchste `id`) bleibt immer erhalten, auch
+   bei inaktiven Zielen. Zustand in der Oberfläche und Erkennung von Ausfällen ändern sich
+   durch das Löschen nicht.
+4. Ausfälle werden nie gelöscht, auch wenn ihre Ergebnisse schon fort sind.
+5. Gelöscht wird in kleinen Portionen: Während 500.000 alte Ergebnisse entfernt werden,
+   stellt der `scheduler` jede Prüfung höchstens 2 Sekunden nach ihrer Fälligkeit ein.
+6. Jeder Lauf, der etwas löscht, schreibt eine Logzeile mit der Anzahl, auch wenn er
+   abgebrochen wird.
+7. SIGTERM während des Löschens beendet den Dienst innerhalb von 10 Sekunden mit Code 0 und
+   ohne die Logzeile „stopping took too long"; der nächste Lauf macht weiter.
+8. Linter, Typprüfung und Unit-Tests laufen in jedem geänderten Baustein grün.

@@ -9,7 +9,7 @@ Ausfälle und meldet sie. Er bleibt fachlich klein: Der Wert des Projekts liegt 
 |---|---|---|---|
 | `web` | Oberfläche: Übersicht aller Ziele, Verlauf, Ausfälle, Ziele anlegen | 8080 | beliebig |
 | `api` | Ziele verwalten, Ergebnisse und Ausfälle ausliefern | 3001 | beliebig |
-| `scheduler` | stellt jede fällige Prüfung als Auftrag in die Warteschlange | 3002 | **genau eine Instanz** |
+| `scheduler` | stellt jede fällige Prüfung als Auftrag in die Warteschlange, löscht alte Ergebnisse | 3002 | **genau eine Instanz** |
 | `checker` | holt Aufträge ab, ruft die Adresse auf, speichert das Ergebnis, meldet Zustandswechsel | 3003 | beliebig, der Arbeiter der Anwendung |
 | `notifier` | nimmt Zustandswechsel entgegen und schickt eine Meldung an einen Webhook | 3004 | beliebig |
 | PostgreSQL | Ziele, Ergebnisse, Ausfälle, Meldungen | 5432 | — |
@@ -120,6 +120,7 @@ nicht vorgebaut.
 | `DATABASE_URL` | `api`, `scheduler`, `checker`, `notifier` | Verbindung zu PostgreSQL, geheim |
 | `REDIS_URL` | `scheduler`, `checker`, `notifier` | Verbindung zu Redis |
 | `CHECK_CONCURRENCY` | `checker` | wie viele Prüfungen eine Instanz gleichzeitig ausführt |
+| `RESULT_RETENTION_DAYS` | `scheduler` | optional, nach wie vielen Tagen Ergebnisse gelöscht werden, Standard 30 |
 | `ALLOW_PRIVATE_TARGETS` | `checker` | `true` erlaubt Ziele in privaten Netzen, Standard `false` |
 | `NOTIFY_WEBHOOK_URL` | `notifier` | Adresse für Meldungen, geheim; fehlt sie, wird nur protokolliert |
 | `LOG_LEVEL` | alle Dienste | optional, Standard `info` |
