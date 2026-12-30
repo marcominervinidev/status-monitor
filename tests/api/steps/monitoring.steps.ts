@@ -7,13 +7,17 @@ import type { ApiWorld } from '../support/world.ts';
 const becomes = (id: string, expected: string) =>
   waitUntil(`the monitor is ${expected}`, () => stateOf(id), ({ state }) => state === expected);
 
-async function ongoingIncident(world: ApiWorld): Promise<void> {
-  const incidents = await waitUntil(
-    'the monitor has an incident',
-    () => incidentsOf(world.monitor.id),
-    (list) => list.length > 0,
+/** Resolves once the monitor has this many results that failed, or that succeeded. */
+const hasResults = (id: string, count: number, success: boolean) =>
+  waitUntil(
+    `${count} ${success ? 'successful' : 'failed'} results`,
+    () => resultsOf(id),
+    (results) => results.filter((result) => result.success === success).length >= count,
   );
-  assert.equal(incidents.length, 1);
+
+async function rememberOngoingIncident(world: ApiWorld): Promise<void> {
+  const incidents = await incidentsOf(world.monitor.id);
+  assert.equal(incidents.length, 1, `not one incident: ${JSON.stringify(incidents)}`);
   assert.equal(incidents[0]?.endedAt, null);
   world.incident = incidents[0];
 }
@@ -39,7 +43,8 @@ Given('a monitored target with an ongoing incident', async function (this: ApiWo
   await this.createMonitor(await this.createTarget('up'));
   await becomes(this.monitor.id, 'up');
   await this.target.become('broken');
-  await ongoingIncident(this);
+  await becomes(this.monitor.id, 'down');
+  await rememberOngoingIncident(this);
 });
 
 When('I create a monitor for the target', async function (this: ApiWorld) {
@@ -67,11 +72,7 @@ Then('the monitor becomes {string}', async function (this: ApiWorld, state: stri
 });
 
 Then('it is checked successfully at least {int} times', async function (this: ApiWorld, n: number) {
-  await waitUntil(
-    `${n} successful results`,
-    () => resultsOf(this.monitor.id),
-    (results) => results.filter(({ success }) => success).length >= n,
-  );
+  await hasResults(this.monitor.id, n, true);
 });
 
 Then('the latest check failed with status {int}', async function (this: ApiWorld, status: number) {
@@ -89,7 +90,9 @@ Then(
 );
 
 Then('exactly one incident is ongoing for the monitor', async function (this: ApiWorld) {
-  await ongoingIncident(this);
+  // Only a further failed check shows that it does not open another incident.
+  await hasResults(this.monitor.id, 2, false);
+  await rememberOngoingIncident(this);
 });
 
 Then('that incident has ended and there is no other', async function (this: ApiWorld) {
