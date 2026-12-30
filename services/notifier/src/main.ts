@@ -57,6 +57,7 @@ await runService('notifier', loadConfig, async (config, log) => {
   return async () => {
     stopping.abort();
     await notifying;
+    await consumer.leave();
     await app.close();
     redis.disconnect();
     reader.disconnect();

@@ -1,9 +1,20 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Redis } from 'ioredis';
 
 /** A message nobody acknowledged for this long is taken over by another instance. */
 const TAKE_OVER_AFTER_MS = 60_000;
 /** Also the longest time a consumer needs to notice that it has to stop. */
 const BLOCK_MS = 1_000;
+
+/**
+ * Removes a consumer that has nothing pending. Removing one also drops its
+ * pending messages, so the check and the removal have to be one atomic step.
+ */
+const LEAVE_SCRIPT = `
+  if #redis.call('XPENDING', KEYS[1], ARGV[1], '-', '+', 1, ARGV[2]) == 0 then
+    redis.call('XGROUP', 'DELCONSUMER', KEYS[1], ARGV[1], ARGV[2])
+  end`;
+const LEAVE_TIMEOUT_MS = 500;
 
 export interface StreamMessage {
   id: string;
@@ -14,6 +25,8 @@ export interface StreamConsumer {
   /** Waits for a message. Returns null once the signal is aborted. */
   next(signal: AbortSignal): Promise<StreamMessage | null>;
   ack(id: string): Promise<void>;
+  /** Tidies up when the service stops; only a consumer without pending messages is removed. */
+  leave(): Promise<void>;
 }
 
 export interface StreamOptions {
@@ -93,6 +106,12 @@ export function createStreamConsumer(options: StreamOptions): StreamConsumer {
       const replies = await redis.multi().xack(stream, group, id).xdel(stream, id).exec();
       const failure = replies?.find(([error]) => error)?.[0];
       if (failure) throw failure;
+    },
+
+    async leave() {
+      // A name that stays behind does no harm, so neither a failure nor a delay matters.
+      const left = redis.eval(LEAVE_SCRIPT, 1, stream, group, consumer).catch(() => {});
+      await Promise.race([left, sleep(LEAVE_TIMEOUT_MS)]);
     },
   };
 }

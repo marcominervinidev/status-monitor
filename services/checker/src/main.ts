@@ -76,6 +76,7 @@ await runService('checker', loadConfig, async (config, log) => {
     stopping.abort();
     await started;
     await worker.stop(GRACE_MS);
+    await consumer.leave();
     await app.close();
     redis.disconnect();
     reader.disconnect();
