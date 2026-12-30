@@ -1,6 +1,7 @@
 # scheduler
 
 Looks once per second for monitors that are due and puts one job for each into the queue.
+Deletes old check results.
 
 ## Handover to operations
 
@@ -14,7 +15,7 @@ Looks once per second for monitors that are due and puts one job for each into t
 | Network | No internet access. Nobody calls it except probes and metrics |
 | Scaling | **Exactly one instance**, also during an update: stop the old one before starting the new one |
 | Probes | `GET /healthz`, `GET /readyz`, `GET /metrics`, `GET /version`, see below |
-| Stopping | Finishes the current round and exits with code 0 |
+| Stopping | Finishes the current round and the current portion of a cleanup, then exits with code 0 within 10 s. The next start deletes the rest |
 | Files | Writes none |
 | Tests | `npm test`. Needs only `npm ci`, no database and no network. The JUnit report `unit.xml` goes to `REPORT_DIR`, default `reports/` |
 
@@ -26,6 +27,7 @@ Looks once per second for monitors that are due and puts one job for each into t
 | `DATABASE_URL` | required | yes | `postgres://monitor:dev-only@localhost:5432/monitor` | Connection to PostgreSQL. A URL; escape special characters in the password |
 | `DATABASE_URL_FILE` | instead of `DATABASE_URL` | the file is | `/run/secrets/database_url` | Path of a file that contains the URL. Setting both variables is an error |
 | `REDIS_URL` | required | no | `redis://localhost:6379` | Connection to Redis, `redis://` or `rediss://`. Appears in no log line, but can only be given as a variable, so do not put a password into it |
+| `RESULT_RETENTION_DAYS` | optional | no | `30` | Check results older than this many days are deleted; whole number from 1 to 3650, default 30 |
 | `LOG_LEVEL` | optional | no | `info` | `fatal`, `error`, `warn`, `info`, `debug` or `trace`; default `info` |
 | `APP_VERSION` | optional | no | `1.2.3` | Answer of `/version`; default `dev` |
 
@@ -47,6 +49,13 @@ with code 1.
   it stays due and is scheduled when Redis is back.
 - After a standstill every overdue monitor gets one job, not one for every missed interval.
 - Jobs are kept in the Redis stream `status-monitor:checks`. If no `checker` runs, it grows.
+- Results older than `RESULT_RETENTION_DAYS` are deleted at the start, as soon as the
+  database is ready, and then every hour. **A shorter period takes effect at the next start
+  and cannot be undone.**
+- Always kept: the latest result of every monitor, also of inactive ones, and all incidents.
+- The cleanup deletes portions of up to 1,000 results beside the scheduling, so checks stay on
+  time. A run that deletes something logs one line with the number, `deleted`, also when it
+  is interrupted. After a failure it logs an error and tries again an hour later.
 
 ## Development
 
