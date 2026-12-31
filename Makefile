@@ -1,4 +1,4 @@
-.PHONY: help test test-services/api test-services/checker test-services/notifier test-services/scheduler test-tests/fixtures/dummy-target test-web
+.PHONY: help test test-services/api test-services/checker test-services/notifier test-services/scheduler test-tests/fixtures/dummy-target test-web hooks-install
 
 help: ## Shows this list
 	@grep '^[a-z].*## ' Makefile | sed 's/:.*##/ -/'
@@ -22,3 +22,6 @@ test-web: ## Executes the unit test for web
 	cd web && npm run test
 
 test: test-services/api test-services/checker test-services/notifier test-services/scheduler test-tests/fixtures/dummy-target test-web ## Executes the unit test for all services
+
+hooks-install: ## Installs the git hooks
+	lefthook install
