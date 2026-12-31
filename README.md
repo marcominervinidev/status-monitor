@@ -22,7 +22,7 @@ Roadmap: [`docs/fahrplan.md`](docs/fahrplan.md) · Architecture:
 
 ## Setup
 
-- Prerequisites: `gitleaks` and `lefthook` must be installed. 
+- Prerequisites: `gitleaks` and `lefthook` must be installed.
 - After cloning, run `make hooks-install` once to register the local Git hooks
   (including pre-commit secret scanning).
 

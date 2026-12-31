@@ -2,6 +2,7 @@
 
 Ein kleiner Verfügbarkeits-Monitor: Er prüft Webadressen in festen Abständen, speichert die
 Ergebnisse, erkennt Ausfälle und verschickt Meldungen.
+
 **Das ist ein Lernprojekt.** Das Produkt ist absichtlich klein. Es geht um die Plattform
 drumherum: gehärtete Images, Compose, Test-Infrastruktur, CI/CD, später Kubernetes, GitOps,
 Monitoring und Sicherheit.
@@ -10,7 +11,7 @@ Monitoring und Sicherheit.
 
 - Anwendungscode und Tests schreiben KI-Agenten (Claude Code) in festen Rollen: Product
   Manager, Testdesigner, Entwickler, Prüfer.
-- **tray spaces #2"ray spaces #2"lles rund um die Plattform schreibe ich von Hand**: Dockerfiles, Compose-Dateien, das
+- **Alles rund um die Plattform schreibe ich von Hand**: Dockerfiles, Compose-Dateien, das
   Makefile, Pipelines, später die Kubernetes-Manifeste. Kein Agent darf diese Dateien
   schreiben; eine Berechtigungsregel und ein Hook erzwingen das (`.claude/`).
 - Jedes Plattform-Ticket beginnt mit einer kurzen Lerneinheit an einem eigenen Mini-Beispiel
