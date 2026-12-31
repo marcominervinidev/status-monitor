@@ -21,6 +21,7 @@ Roadmap: [`docs/fahrplan.md`](docs/fahrplan.md) · Architecture:
 [`docs/architektur.md`](docs/architektur.md) · German version: [`README.de.md`](README.de.md)
 
 ## Setup
+
 - Prerequisites: `gitleaks` and `lefthook` must be installed. 
 - After cloning, run `make hooks-install` once to register the local Git hooks
   (including pre-commit secret scanning).

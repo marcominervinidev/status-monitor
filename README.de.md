@@ -21,8 +21,8 @@ Fahrplan: [`docs/fahrplan.md`](docs/fahrplan.md) · Architektur:
 [`docs/architektur.md`](docs/architektur.md) · English: [`README.md`](README.md)
 
 ## Einrichten
-- Voraussetzungen: `gitleaks` und `lefthook` müssen installiert sein. 
 
+- Voraussetzungen: `gitleaks` und `lefthook` müssen installiert sein. 
 - Nach dem Klonen einmalig `make hooks-install` ausführen – der Befehl richtet die lokalen
   Git-Hooks     (inkl. Secret-Scan vor dem Commit) ein.
 
