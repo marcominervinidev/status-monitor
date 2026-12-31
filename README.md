@@ -20,6 +20,12 @@ Kubernetes, GitOps, monitoring and security.
 Roadmap: [`docs/fahrplan.md`](docs/fahrplan.md) · Architecture:
 [`docs/architektur.md`](docs/architektur.md) · German version: [`README.de.md`](README.de.md)
 
+## Setup
+
+- Prerequisites: `gitleaks` and `lefthook` must be installed.
+- After cloning, run `make hooks-install` once to register the local Git hooks
+  (including pre-commit secret scanning).
+
 ## Status
 
 Stage 1 of 7, "from code to container", in progress. This README is replaced by the real
